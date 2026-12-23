@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2025-2026 Chewing Project Authors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import { createTableColumn, DataGrid, DataGridBody, DataGridHeader, DataGridHeaderCell, DataGridRow, makeStyles, TableColumnDefinition } from "@fluentui/react-components";
 
 const useStyles = makeStyles({
@@ -42,10 +46,10 @@ function DictionaryDetail(props: DictionaryDetailProps) {
             items={[
                 { key: "類型", value: props.category },
                 { key: "名稱", value: props.name },
-                { key: "版本", value: props.version },
-                { key: "版權", value: props.copyright },
-                { key: "授權", value: props.license },
-                { key: "軟體", value: props.software },
+                // { key: "版本", value: props.version },
+                // { key: "版權", value: props.copyright },
+                // { key: "授權", value: props.license },
+                // { key: "軟體", value: props.software },
             ]}
             columns={columns}
             resizableColumns={true}

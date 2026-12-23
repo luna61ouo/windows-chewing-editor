@@ -1,0 +1,13 @@
+SPDX-FileCopyrightText: 2025-2026 Chewing Project Authors
+
+SPDX-License-Identifier: 0BSD
+
+# Credits
+
+## Development Lead
+
+- Kan-Ru Chen <kanru@kanru.info>
+
+## Contributors
+
+

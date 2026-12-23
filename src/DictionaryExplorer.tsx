@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2025-2026 Chewing Project Authors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import { Button, createTableColumn, DataGrid, DataGridBody, DataGridHeader, DataGridHeaderCell, DataGridRow, makeStyles, TableColumnDefinition } from "@fluentui/react-components";
 import { useEffect, useState } from "react";
 import DictionaryDetail, { DictionaryDetailProps } from "./DictionaryDetail";
@@ -106,8 +110,12 @@ function DictionaryExplorer(props: DictionaryExplorerProps) {
                 extensions: ["csv"]
               },
               {
+                name: "新酷音 v3 詞庫",
+                extensions: ["dat"]
+              },
+              {
                 name: "PIME 詞庫",
-                extensions: ["sqlite3"]
+                extensions: ["sqlite", "sqlite3"]
               }
             ]
         });

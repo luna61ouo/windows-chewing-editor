@@ -1,7 +1,11 @@
+# SPDX-FileCopyrightText: 2025-2026 Chewing Project Authors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 [package]
 name = "chewing-editor"
 license = "GPL-3.0-or-later"
-version = "26.1.3"
+version = "26.12.12"
 edition = "2024"
 
 [lib]
@@ -9,24 +13,26 @@ edition = "2024"
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "chewing_editor_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
 anyhow = "1"
-chewing = "0.11.0"
-chewing_tip = { git = "https://github.com/chewing/windows-chewing-tsf"  }
+chewing = "0.14.0-rc.3"
+chewing_13 = { version = "0.13.0", package = "chewing", features = ["sqlite-bundled"] }
+chewing_tip_core = { git = "https://github.com/chewing/windows-chewing-tsf"  }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-dialog = "2"
-tempfile = "3.23.0"
 
 [profile.release]
 codegen-units = 1
 lto = true
 opt-level = "s"
 panic = "abort"
+
+[patch."crates-io"]
+chewing = { git = "https://codeberg.org/chewing/libchewing.git" }

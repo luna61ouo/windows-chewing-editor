@@ -1,99 +1,93 @@
-use std::{
-    env,
-    path::{Path, PathBuf},
-    process::Command,
-};
+// SPDX-FileCopyrightText: 2025-2026 Chewing Project Authors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-use anyhow::{bail, Context, Result};
-use chewing::dictionary::UserDictionaryLoader;
-use tempfile::NamedTempFile;
+use std::{fs::File, path::Path};
+
+use anyhow::{Context, Result};
+use chewing::{SearchPath, dictionary::StringTable, user::UserDict, zhuyin::SyllableVec};
+use chewing_13::dictionary::Dictionary;
+
+fn import_chewing_v3<P>(path: P) -> Result<UserDict>
+where
+    P: AsRef<Path>,
+{
+    use chewing_13::dictionary::Trie;
+
+    let dict = Trie::open(path)?;
+    let mut st = StringTable::new();
+    let mut user_dict = UserDict::new();
+    for entry in dict.entries() {
+        let mut syllables = SyllableVec::new();
+        for syl in entry.0 {
+            syllables.push(syl.to_u16().try_into()?)?;
+        }
+        user_dict.insert(&syllables, st.intern(entry.1.as_str()));
+    }
+    Ok(user_dict)
+}
+
+fn import_sqlite<P>(path: P) -> Result<UserDict>
+where
+    P: AsRef<Path>,
+{
+    use chewing_13::dictionary::SqliteDictionary;
+
+    let dict = SqliteDictionary::open(path)?;
+    let mut st = StringTable::new();
+    let mut user_dict = UserDict::new();
+    for entry in dict.entries() {
+        let mut syllables = SyllableVec::new();
+        for syl in entry.0 {
+            syllables.push(syl.to_u16().try_into()?)?;
+        }
+        user_dict.insert(&syllables, st.intern(entry.1.as_str()));
+    }
+    Ok(user_dict)
+}
 
 #[tauri::command]
 pub(super) fn import_file(path: String) -> Result<(), String> {
     fn inner(path: String) -> Result<()> {
-        let user_loader = UserDictionaryLoader::new();
-        let user_dict = user_loader.load()?;
-        let dict_path = user_dict.path().context("無法開啟使用者詞庫")?;
-        if path.to_lowercase().ends_with("sqlite3") {
-            let temp_csv = NamedTempFile::with_suffix(".csv")?;
-            let temp_csv_path = temp_csv.path().to_string_lossy().into_owned();
-            let chewing_cli = chewing_cli_path();
-            if let Ok(output) = Command::new(chewing_cli)
-                .arg("dump")
-                .arg("--csv")
-                .arg(path)
-                .arg(&temp_csv_path)
-                .output()
-            {
-                if !output.status.success() {
-                    let error = String::from_utf8_lossy(&output.stderr);
-                    bail!("無法匯入字典檔\n\n{error}");
-                }
-            }
-            import_from_csv(temp_csv_path, dict_path)?;
+        let mut string_table = StringTable::new();
+        let imported = if path.ends_with(".sqlite") || path.ends_with(".sqlite3") {
+            import_sqlite(path)?
+        } else if path.ends_with(".dat") {
+            import_chewing_v3(path)?
         } else {
-            import_from_csv(path, dict_path)?;
+            UserDict::open(path, &mut string_table)?
         };
-
+        let sp = SearchPath::from_env();
+        let user_dict_path = match sp.find_user_file("user_dict.csv") {
+            Some(path) => path,
+            None => sp
+                .user_file_path("user_dict.csv")
+                .context("無法初始化使用者詞庫")?,
+        };
+        imported.to_writer(&string_table, File::create(user_dict_path)?)?;
         Ok(())
     }
-    inner(path).map_err(|e| format!("{:#}", e))
-}
-
-fn import_from_csv(src_path: String, dict_path: &Path) -> Result<()> {
-    let chewing_cli = chewing_cli_path();
-    if let Ok(output) = Command::new(chewing_cli)
-        .arg("init")
-        .arg("--fix")
-        .arg("--csv")
-        .arg(src_path)
-        .arg(dict_path)
-        .output()
-    {
-        if !output.status.success() {
-            let error = String::from_utf8_lossy(&output.stderr);
-            bail!("無法匯入字典檔\n\n{error}");
-        }
-    }
-    Ok(())
+    inner(path)
+        .context("檔案匯入失敗")
+        .map_err(|e| format!("{:#}", e))
 }
 
 #[tauri::command]
 pub(super) fn export_file(path: String) -> Result<(), String> {
     fn inner(path: String) -> Result<()> {
-        let user_loader = UserDictionaryLoader::new();
-        let user_dict = user_loader.load()?;
-        let dict_path = user_dict.path().context("無法開啟使用者詞庫")?;
-        let chewing_cli = chewing_cli_path();
-        if let Ok(output) = Command::new(chewing_cli)
-            .arg("dump")
-            .arg("--csv")
-            .arg(dict_path)
-            .arg(path)
-            .output()
-        {
-            if !output.status.success() {
-                let error = String::from_utf8_lossy(&output.stderr);
-                bail!("無法匯出字典檔\n\n{error}");
-            }
-        }
-
+        let sp = SearchPath::from_env();
+        let user_dict_path = match sp.find_user_file("user_dict.csv") {
+            Some(path) => path,
+            None => sp
+                .user_file_path("user_dict.csv")
+                .context("無法初始化使用者詞庫")?,
+        };
+        let mut string_table = StringTable::new();
+        let user_dict = UserDict::open(user_dict_path, &mut string_table)?;
+        user_dict.to_writer(&string_table, File::create(path)?)?;
         Ok(())
     }
-    inner(path).map_err(|e| format!("{:#}", e))
-}
-
-fn program_dir() -> Result<PathBuf> {
-    Ok(PathBuf::from(
-        env::var("ProgramW6432")
-            .or_else(|_| env::var("ProgramFiles"))
-            .or_else(|_| env::var("FrogramFiles(x86)"))?,
-    )
-    .join("ChewingTextService"))
-}
-
-fn chewing_cli_path() -> PathBuf {
-    program_dir()
-        .map(|prog| prog.join("chewing-cli.exe"))
-        .unwrap_or_else(|_| PathBuf::from("chewing-cli.exe"))
+    inner(path)
+        .context("檔案匯出失敗")
+        .map_err(|e| format!("{:#}", e))
 }

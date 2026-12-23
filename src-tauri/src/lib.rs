@@ -1,8 +1,12 @@
-use tauri::menu::{MenuBuilder, SubmenuBuilder};
-use tauri::Manager;
+// SPDX-FileCopyrightText: 2025-2026 Chewing Project Authors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-mod explore;
+use tauri::Manager;
+use tauri::menu::{MenuBuilder, SubmenuBuilder};
+
 mod editor;
+mod explore;
 mod file;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -28,7 +32,7 @@ pub fn run() {
                         if let Some(about_window) = app.get_webview_window("about") {
                             about_window.show().expect("failed to show about window");
                         }
-                    },
+                    }
                     "quit" => {
                         app.exit(0);
                     }
@@ -43,6 +47,7 @@ pub fn run() {
             editor::load,
             editor::save,
             editor::validate,
+            editor::map_bopomofo,
             file::export_file,
             file::import_file,
         ])
