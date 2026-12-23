@@ -7,7 +7,9 @@ use tauri::menu::{MenuBuilder, SubmenuBuilder};
 
 mod chinese;
 mod english;
+mod library;
 mod readings;
+mod transfer;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -44,17 +46,16 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             chinese::load_user_words,
             chinese::save_user_words,
-            chinese::read_user_words,
-            chinese::export_user_words,
             english::load_english_words,
             english::save_english_words,
             english::learns_english_words,
             english::load_learned_words,
             english::save_learned_words,
-            english::merge_english_words,
-            english::read_english_words,
-            english::export_english_words,
             readings::suggest_readings,
+            transfer::library_counts,
+            transfer::export_library,
+            transfer::inspect_library,
+            transfer::import_library,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

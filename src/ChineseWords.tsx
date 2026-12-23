@@ -2,7 +2,6 @@
 
 import { Button, Input, Select, Text } from "@fluentui/react-components";
 import { invoke } from "@tauri-apps/api/core";
-import { open, save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { Row, showError, useWordListStyles, WordList } from "./WordList";
 
@@ -110,42 +109,6 @@ function ChineseWords() {
     if (await commit(putBack, `已放回 ${entry.word}`)) setRemoved(undefined);
   };
 
-  // Imported words are added to the list; what is already here stays as it is.
-  const importWords = async () => {
-    const path = await open({
-      multiple: false,
-      filters: [{ name: "中文詞庫", extensions: ["csv", "dat", "sqlite", "sqlite3"] }],
-    });
-    if (!path) return;
-    try {
-      const seen = new Set(entries.map(keyOf));
-      const incoming = ((await invoke("read_user_words", { path })) as Entry[]).filter((e) => {
-        const fresh = !seen.has(keyOf(e));
-        seen.add(keyOf(e));
-        return fresh;
-      });
-      const addTo = (now: Entry[]) => {
-        const have = new Set(now.map(keyOf));
-        return [...now, ...incoming.filter((e) => !have.has(keyOf(e)))];
-      };
-      await commit(addTo, `匯入了 ${incoming.length} 個新的詞，原有的都還在`);
-      setRemoved(undefined);
-    } catch (e) {
-      await showError(e);
-    }
-  };
-
-  const exportWords = async () => {
-    const path = await save({
-      defaultPath: "露娜輸入法中文詞庫.csv",
-      filters: [{ name: "中文詞庫", extensions: ["csv"] }],
-    });
-    if (!path) return;
-    invoke("export_user_words", { path, entries })
-      .then(() => setStatus(`已匯出 ${entries.length} 個詞`))
-      .catch(showError);
-  };
-
   const setBoost = (key: string, boost: number) =>
     commit((now) => now.map((e) => (keyOf(e) === key ? { ...e, boost } : e)), "已更新");
 
@@ -224,14 +187,6 @@ function ChineseWords() {
         status={status}
         onRemove={remove}
         onUndo={removed && undo}
-        actions={
-          <>
-            <Button onClick={importWords}>匯入...</Button>
-            <Button onClick={exportWords} disabled={entries.length === 0}>
-              匯出...
-            </Button>
-          </>
-        }
       />
     </div>
   );

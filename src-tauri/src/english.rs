@@ -10,7 +10,7 @@ use chewing_tip_core::config::Config;
 use chewing_tip_core::english_words;
 use chewing_tip_core::sync::saved_something;
 
-fn load(filename: &str) -> Result<String, String> {
+pub(super) fn load(filename: &str) -> Result<String, String> {
     Config::load_text(filename)
         .map(|text| english_words::normalize(&text))
         .map_err(|e| format!("無法讀取字庫：{e}"))
@@ -46,23 +46,6 @@ pub(super) fn save_learned_words(text: String) -> Result<String, String> {
         Config::save_learned_words(&text).map_err(|e| format!("無法儲存自動學的字：{e}"))?;
     saved_something();
     Ok(saved)
-}
-
-#[tauri::command]
-pub(super) fn merge_english_words(current: String, incoming: String) -> String {
-    english_words::merge(&current, &incoming)
-}
-
-#[tauri::command]
-pub(super) fn read_english_words(path: String) -> Result<String, String> {
-    read_text(&path).map_err(|e| format!("{e:#}"))
-}
-
-#[tauri::command]
-pub(super) fn export_english_words(path: String, text: String) -> Result<(), String> {
-    fs::write(path, english_words::normalize(&text))
-        .context("無法寫入檔案")
-        .map_err(|e| format!("{e:#}"))
 }
 
 /// A word list picked by the user, in any of the encodings Windows programs write.

@@ -45,7 +45,6 @@ export function WordList(props: {
   idle?: string;
   onRemove: (row: Row) => void;
   onUndo?: () => void;
-  actions?: ReactNode;
 }) {
   const styles = useWordListStyles();
   const [filter, setFilter] = useState("");
@@ -61,7 +60,6 @@ export function WordList(props: {
           value={filter}
           onChange={(_e, d) => setFilter(d.value)}
         />
-        {props.actions}
       </div>
       <div className={styles.list}>
         {shown.slice(0, MAX_ROWS).map((row) => (

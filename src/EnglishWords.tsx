@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { Button, Input, Text, tokens } from "@fluentui/react-components";
-import { invoke } from "@tauri-apps/api/core";
-import { open, save } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
-import { lines, useWords } from "./useWords";
-import { Row, showError, useWordListStyles, WordList } from "./WordList";
+import { useWords } from "./useWords";
+import { Row, useWordListStyles, WordList } from "./WordList";
 
 // Same rule as is_usable() in chewing_tip_core/src/english_words.rs.
 const USABLE = /^[A-Za-z0-9.,/;-]{1,64}$/;
-const filters = [{ name: "英文字庫", extensions: ["txt"] }];
 const split = (text: string) => text.split(/\s+/).filter((w) => w !== "");
 
 function EnglishWords() {
@@ -30,27 +27,6 @@ function EnglishWords() {
       return;
     }
     setInput("");
-  };
-
-  const importWords = async () => {
-    const path = await open({ multiple: false, filters });
-    if (!path) return;
-    try {
-      const incoming = await invoke("read_english_words", { path });
-      const merged = (await invoke("merge_english_words", { current: words.join("\n"), incoming })) as string;
-      const fresh = lines(merged).slice(words.length);
-      await commit((now) => [...now, ...fresh], `匯入了 ${fresh.length} 個新的字，原有的都還在`);
-    } catch (e) {
-      await showError(e);
-    }
-  };
-
-  const exportWords = async () => {
-    const path = await save({ defaultPath: "露娜輸入法英文字庫.txt", filters });
-    if (!path) return;
-    invoke("export_english_words", { path, text: words.join("\n") })
-      .then(() => setStatus(`已匯出 ${words.length} 個字`))
-      .catch(showError);
   };
 
   const rows: Row[] = words.map((word) => ({
@@ -93,14 +69,6 @@ function EnglishWords() {
         status={status}
         onRemove={(row) => remove(row.key)}
         onUndo={undo}
-        actions={
-          <>
-            <Button onClick={importWords}>匯入...</Button>
-            <Button onClick={exportWords} disabled={words.length === 0}>
-              匯出...
-            </Button>
-          </>
-        }
       />
     </div>
   );
