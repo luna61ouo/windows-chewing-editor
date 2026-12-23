@@ -10,6 +10,7 @@ use anyhow::{Context, Result, bail};
 use chewing::SearchPath;
 use chewing::user::UserDict;
 use chewing::zhuyin::SyllableVec;
+use chewing_tip_core::sync::saved_something;
 use serde::{Deserialize, Serialize};
 
 use crate::english::read_text;
@@ -101,7 +102,9 @@ pub(super) fn load_user_words() -> Result<Vec<Entry>, String> {
 
 #[tauri::command]
 pub(super) fn save_user_words(entries: Vec<Entry>) -> Result<(), String> {
-    save(&entries).map_err(|e| format!("{e:#}"))
+    save(&entries).map_err(|e| format!("{e:#}"))?;
+    saved_something();
+    Ok(())
 }
 
 /// Reads a file to import. Nothing is written; the window merges and saves.

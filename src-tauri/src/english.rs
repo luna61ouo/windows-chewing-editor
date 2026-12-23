@@ -8,6 +8,7 @@ use std::fs;
 use anyhow::{Context, Result, bail};
 use chewing_tip_core::config::Config;
 use chewing_tip_core::english_words;
+use chewing_tip_core::sync::saved_something;
 
 #[tauri::command]
 pub(super) fn load_english_words() -> String {
@@ -17,7 +18,9 @@ pub(super) fn load_english_words() -> String {
 /// Returns what was really written.
 #[tauri::command]
 pub(super) fn save_english_words(text: String) -> Result<String, String> {
-    Config::save_english_words(&text).map_err(|e| format!("無法儲存英文字庫：{e}"))
+    let saved = Config::save_english_words(&text).map_err(|e| format!("無法儲存英文字庫：{e}"))?;
+    saved_something();
+    Ok(saved)
 }
 
 #[tauri::command]
