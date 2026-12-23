@@ -21,7 +21,7 @@ tauri-build = { version = "2", features = [] }
 anyhow = "1"
 chewing = "0.14.0-rc.3"
 # The fork that knows the English word list; keep the rev the same as the settings window's.
-chewing_tip_core = { git = "https://github.com/luna61ouo/windows-chewing-tsf", rev = "4acab75b24fefdc1b6418643c2cd866a1f4619cc" }
+chewing_tip_core = { git = "https://github.com/luna61ouo/windows-chewing-tsf", rev = "7ccae187059a4a5a37606e9a88d8d4d94039e04b" }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }

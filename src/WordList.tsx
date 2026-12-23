@@ -42,6 +42,7 @@ export function WordList(props: {
   unit: string;
   empty: string;
   status: string;
+  idle?: string;
   onRemove: (row: Row) => void;
   onUndo?: () => void;
   actions?: ReactNode;
@@ -84,7 +85,7 @@ export function WordList(props: {
         )}
       </div>
       <Text style={{ minHeight: "1.5em" }}>
-        {props.status || "加入和刪除都會馬上存好，不用另外存檔。"}
+        {props.status || props.idle || "加入和刪除都會馬上存好，不用另外存檔。"}
         {props.onUndo && (
           <Link style={{ marginLeft: "8px" }} onClick={props.onUndo}>
             復原

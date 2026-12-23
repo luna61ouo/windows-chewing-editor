@@ -3,41 +3,19 @@
 import { Button, Input, Text, tokens } from "@fluentui/react-components";
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { lines, useWords } from "./useWords";
 import { Row, showError, useWordListStyles, WordList } from "./WordList";
 
 // Same rule as is_usable() in chewing_tip_core/src/english_words.rs.
 const USABLE = /^[A-Za-z0-9.,/;-]{1,64}$/;
 const filters = [{ name: "英文字庫", extensions: ["txt"] }];
-const lines = (text: string) => text.split("\n").filter((w) => w !== "");
 const split = (text: string) => text.split(/\s+/).filter((w) => w !== "");
 
 function EnglishWords() {
   const styles = useWordListStyles();
-  const [words, setWords] = useState<string[]>([]);
+  const { words, status, setStatus, commit, remove, undo } = useWords("load_english_words", "save_english_words");
   const [input, setInput] = useState("");
-  const [status, setStatus] = useState("");
-  const [removed, setRemoved] = useState<{ word: string; at: number }>();
-
-  useEffect(() => {
-    invoke("load_english_words")
-      .then((text) => setWords(lines(text as string)))
-      .catch(showError);
-  }, []);
-
-  // Every change is written right away, on top of what the file holds now: a sync tool may
-  // have replaced it since this window read it.
-  const commit = async (change: (now: string[]) => string[], message: string) => {
-    try {
-      const now = lines((await invoke("load_english_words")) as string);
-      setWords(lines((await invoke("save_english_words", { text: change(now).join("\n") })) as string));
-      setStatus(message);
-      return true;
-    } catch (e) {
-      await showError(e);
-      return false;
-    }
-  };
 
   const typed = split(input);
   const bad = typed.filter((w) => !USABLE.test(w));
@@ -51,21 +29,7 @@ function EnglishWords() {
     } else if (!(await commit((now) => [...fresh, ...now], `已加入 ${fresh.join("、")}`))) {
       return;
     }
-    setRemoved(undefined);
     setInput("");
-  };
-
-  const remove = async (word: string) => {
-    const at = words.indexOf(word);
-    if (await commit((now) => now.filter((w) => w !== word), `已刪除 ${word}`)) setRemoved({ word, at });
-  };
-
-  const undo = async () => {
-    if (!removed) return;
-    const { word, at } = removed;
-    if (await commit((now) => [...now.slice(0, at), word, ...now.slice(at)], `已放回 ${word}`)) {
-      setRemoved(undefined);
-    }
   };
 
   const importWords = async () => {
@@ -76,7 +40,6 @@ function EnglishWords() {
       const merged = (await invoke("merge_english_words", { current: words.join("\n"), incoming })) as string;
       const fresh = lines(merged).slice(words.length);
       await commit((now) => [...now, ...fresh], `匯入了 ${fresh.length} 個新的字，原有的都還在`);
-      setRemoved(undefined);
     } catch (e) {
       await showError(e);
     }
@@ -129,7 +92,7 @@ function EnglishWords() {
         empty="字庫還是空的。把常用的字加進來，例如 FORMOVA、LM3886。"
         status={status}
         onRemove={(row) => remove(row.key)}
-        onUndo={removed && undo}
+        onUndo={undo}
         actions={
           <>
             <Button onClick={importWords}>匯入...</Button>
