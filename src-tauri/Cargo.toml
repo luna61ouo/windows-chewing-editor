@@ -20,8 +20,8 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 anyhow = "1"
 chewing = "0.14.0-rc.3"
-chewing_13 = { version = "0.13.0", package = "chewing", features = ["sqlite-bundled"] }
-chewing_tip_core = { git = "https://github.com/chewing/windows-chewing-tsf"  }
+# The fork that knows the English word list; keep the rev the same as the settings window's.
+chewing_tip_core = { git = "https://github.com/luna61ouo/windows-chewing-tsf", rev = "b3ddb3604f8bd7eb132a8212121183c93415bc98" }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }

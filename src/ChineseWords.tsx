@@ -14,9 +14,13 @@ const BOOSTS: [number, string][] = [
   [50, "優先"],
   [0, "普通"],
   [-50, "少出現"],
+  [-100, "不要出現"],
 ];
 
 const keyOf = (e: Entry) => `${e.word}\t${e.bopomofo}`;
+const without = (list: Entry[], key: string) => list.filter((e) => keyOf(e) !== key);
+// The engine keeps words of up to 10 syllables.
+const MAX_CHARS = 10;
 
 function ChineseWords() {
   const styles = useWordListStyles();
@@ -57,10 +61,17 @@ function ChineseWords() {
 
   const chars = [...word];
   const unknown = chars.filter((_c, i) => readings[i]?.length === 0);
-  const ready = chars.length > 0 && readings.length === chars.length && unknown.length === 0;
+  const tooLong = chars.length > MAX_CHARS;
+  const ready = chars.length > 0 && !tooLong && readings.length === chars.length && unknown.length === 0;
 
-  const commit = async (next: Entry[], message: string) => {
+  // The input method writes this file too (words added while typing), so every change is
+  // applied to what the file holds now, not to what this window last showed.
+  const commit = async (change: (now: Entry[]) => Entry[], message: string) => {
     try {
+      const shown = new Map(entries.map((e, i) => [keyOf(e), i]));
+      const order = (e: Entry) => shown.get(keyOf(e)) ?? entries.length;
+      const now = ((await invoke("load_user_words")) as Entry[]).sort((a, b) => order(a) - order(b));
+      const next = change(now);
       await invoke("save_user_words", { entries: next });
       setEntries(next);
       setStatus(message);
@@ -76,7 +87,7 @@ function ChineseWords() {
     const entry = { word, bopomofo: picked.join(" "), boost: 0 };
     if (entries.some((e) => keyOf(e) === keyOf(entry))) {
       setStatus(`${word} 已經在詞庫裡`);
-    } else if (!(await commit([entry, ...entries], `已加入 ${word}（${entry.bopomofo}）`))) {
+    } else if (!(await commit((now) => [entry, ...without(now, keyOf(entry))], `已加入 ${word}（${entry.bopomofo}）`))) {
       return;
     }
     setRemoved(undefined);
@@ -86,14 +97,17 @@ function ChineseWords() {
   const remove = async (row: Row) => {
     const at = entries.findIndex((e) => keyOf(e) === row.key);
     const entry = entries[at];
-    if (await commit(entries.filter((_e, i) => i !== at), `已刪除 ${entry.word}`)) setRemoved({ entry, at });
+    if (await commit((now) => without(now, row.key), `已刪除 ${entry.word}`)) setRemoved({ entry, at });
   };
 
   const undo = async () => {
     if (!removed) return;
-    const next = [...entries];
-    next.splice(removed.at, 0, removed.entry);
-    if (await commit(next, `已放回 ${removed.entry.word}`)) setRemoved(undefined);
+    const { entry, at } = removed;
+    const putBack = (now: Entry[]) => {
+      const rest = without(now, keyOf(entry));
+      return [...rest.slice(0, at), entry, ...rest.slice(at)];
+    };
+    if (await commit(putBack, `已放回 ${entry.word}`)) setRemoved(undefined);
   };
 
   // Imported words are added to the list; what is already here stays as it is.
@@ -110,7 +124,11 @@ function ChineseWords() {
         seen.add(keyOf(e));
         return fresh;
       });
-      await commit([...entries, ...incoming], `匯入了 ${incoming.length} 個新的詞，原有的都還在`);
+      const addTo = (now: Entry[]) => {
+        const have = new Set(now.map(keyOf));
+        return [...now, ...incoming.filter((e) => !have.has(keyOf(e)))];
+      };
+      await commit(addTo, `匯入了 ${incoming.length} 個新的詞，原有的都還在`);
       setRemoved(undefined);
     } catch (e) {
       await showError(e);
@@ -129,7 +147,7 @@ function ChineseWords() {
   };
 
   const setBoost = (key: string, boost: number) =>
-    commit(entries.map((e) => (keyOf(e) === key ? { ...e, boost } : e)), "已更新");
+    commit((now) => now.map((e) => (keyOf(e) === key ? { ...e, boost } : e)), "已更新");
 
   const rows: Row[] = entries.map((e) => ({
     key: keyOf(e),
@@ -195,6 +213,7 @@ function ChineseWords() {
               )}
             </span>
           ))}
+          {tooLong && <Text className={styles.note}>太長了，一個詞最多 {MAX_CHARS} 個字</Text>}
           {unknown.length > 0 && <Text className={styles.note}>內建詞庫裡沒有「{unknown.join("")}」，加不進去</Text>}
         </div>
       )}

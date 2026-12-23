@@ -5,9 +5,9 @@
 use tauri::Manager;
 use tauri::menu::{MenuBuilder, SubmenuBuilder};
 
-mod editor;
-mod explore;
-mod file;
+mod chinese;
+mod english;
+mod readings;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -42,14 +42,16 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            explore::explore,
-            explore::info,
-            editor::load,
-            editor::save,
-            editor::validate,
-            editor::map_bopomofo,
-            file::export_file,
-            file::import_file,
+            chinese::load_user_words,
+            chinese::save_user_words,
+            chinese::read_user_words,
+            chinese::export_user_words,
+            english::load_english_words,
+            english::save_english_words,
+            english::merge_english_words,
+            english::read_english_words,
+            english::export_english_words,
+            readings::suggest_readings,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

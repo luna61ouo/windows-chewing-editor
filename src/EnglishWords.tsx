@@ -9,6 +9,7 @@ import { Row, showError, useWordListStyles, WordList } from "./WordList";
 // Same rule as is_usable() in chewing_tip_core/src/english_words.rs.
 const USABLE = /^[A-Za-z0-9.,/;-]{1,64}$/;
 const filters = [{ name: "英文字庫", extensions: ["txt"] }];
+const lines = (text: string) => text.split("\n").filter((w) => w !== "");
 const split = (text: string) => text.split(/\s+/).filter((w) => w !== "");
 
 function EnglishWords() {
@@ -20,15 +21,16 @@ function EnglishWords() {
 
   useEffect(() => {
     invoke("load_english_words")
-      .then((text) => setWords((text as string).split("\n").filter((w) => w !== "")))
+      .then((text) => setWords(lines(text as string)))
       .catch(showError);
   }, []);
 
-  // Every change is written right away; the list shows what the file really holds.
-  const commit = async (next: string[], message: string) => {
+  // Every change is written right away, on top of what the file holds now: a sync tool may
+  // have replaced it since this window read it.
+  const commit = async (change: (now: string[]) => string[], message: string) => {
     try {
-      const saved = (await invoke("save_english_words", { text: next.join("\n") })) as string;
-      setWords(saved.split("\n").filter((w) => w !== ""));
+      const now = lines((await invoke("load_english_words")) as string);
+      setWords(lines((await invoke("save_english_words", { text: change(now).join("\n") })) as string));
       setStatus(message);
       return true;
     } catch (e) {
@@ -46,7 +48,7 @@ function EnglishWords() {
     if (typed.length === 0 || bad.length > 0) return;
     if (fresh.length === 0) {
       setStatus(`${typed.join("、")} 已經在字庫裡`);
-    } else if (!(await commit([...fresh, ...words], `已加入 ${fresh.join("、")}`))) {
+    } else if (!(await commit((now) => [...fresh, ...now], `已加入 ${fresh.join("、")}`))) {
       return;
     }
     setRemoved(undefined);
@@ -55,14 +57,15 @@ function EnglishWords() {
 
   const remove = async (word: string) => {
     const at = words.indexOf(word);
-    if (await commit(words.filter((w) => w !== word), `已刪除 ${word}`)) setRemoved({ word, at });
+    if (await commit((now) => now.filter((w) => w !== word), `已刪除 ${word}`)) setRemoved({ word, at });
   };
 
   const undo = async () => {
     if (!removed) return;
-    const next = [...words];
-    next.splice(removed.at, 0, removed.word);
-    if (await commit(next, `已放回 ${removed.word}`)) setRemoved(undefined);
+    const { word, at } = removed;
+    if (await commit((now) => [...now.slice(0, at), word, ...now.slice(at)], `已放回 ${word}`)) {
+      setRemoved(undefined);
+    }
   };
 
   const importWords = async () => {
@@ -71,8 +74,8 @@ function EnglishWords() {
     try {
       const incoming = await invoke("read_english_words", { path });
       const merged = (await invoke("merge_english_words", { current: words.join("\n"), incoming })) as string;
-      const next = merged.split("\n").filter((w) => w !== "");
-      await commit(next, `匯入了 ${next.length - words.length} 個新的字，原有的都還在`);
+      const fresh = lines(merged).slice(words.length);
+      await commit((now) => [...now, ...fresh], `匯入了 ${fresh.length} 個新的字，原有的都還在`);
       setRemoved(undefined);
     } catch (e) {
       await showError(e);
