@@ -2,25 +2,26 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import DictionaryExplorer, { DictionaryItem } from "./DictionaryExplorer";
-import DictionaryEditor from "./DictionaryEditor";
 import React from "react";
+import { Tab, TabList } from "@fluentui/react-components";
+import ChineseWords from "./ChineseWords";
+import EnglishWords from "./EnglishWords";
 
 function App() {
-  const [dictionary, setDictionary] = React.useState<DictionaryItem>();
+  const [tab, setTab] = React.useState("english");
 
   return (
-    <>
-      {dictionary == null && (
-        <DictionaryExplorer onSelectDictionary={setDictionary} />
-      )}
-      {dictionary && (
-        <DictionaryEditor
-          dictionary={dictionary}
-          onBack={() => setDictionary(undefined)}
-        />
-      )}
-    </>
+    <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
+      <TabList
+        size="large"
+        selectedValue={tab}
+        onTabSelect={(_e, data) => setTab(data.value as string)}
+      >
+        <Tab value="english">英文字</Tab>
+        <Tab value="chinese">中文詞</Tab>
+      </TabList>
+      {tab === "english" ? <EnglishWords /> : <ChineseWords />}
+    </div>
   );
 }
 

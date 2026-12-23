@@ -19,7 +19,7 @@ pub fn run() {
                 .text("quit", "結束")
                 .build()?;
             let about_menu = SubmenuBuilder::new(app, "關於")
-                .text("about", "關於新酷音詞庫管理程式")
+                .text("about", "關於露娜輸入法詞庫")
                 .build()?;
             let menu = MenuBuilder::new(app)
                 .items(&[&file_menu, &about_menu])
